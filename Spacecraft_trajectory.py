@@ -17,9 +17,9 @@ class Game:
         self.scr_o_x, self.scr_o_y = 0, 0
 
         self.run_bool = True
-        self.C_s1 = Body(220, 200000, (30000, 40000), (200, 100, 50), (3, -4))
+        self.C_s1 = Body(800, 200000, (30000, 40000), (200, 100, 50), (3, -4))
         self.C_s2 = Body(2000, 10000000, (600, 300), (200, 100, 50), (0, 0))
-        self.C_s3 = Body(240, 300000, (-20000, 30000), (200, 20, 20), (3, 2))
+        self.C_s3 = Body(740, 300000, (-20000, 30000), (200, 20, 20), (3, 2))
 
         self.rocket = Rocket((33000, 40000), (3, -4))
 
@@ -110,12 +110,24 @@ class Body:
         self.v_x, self.v_y = init_vel[0], init_vel[1]
         self.kill = False
 
+        self.trial = []
+        self.t_counter = 0
+
     def draw(self, screen, screen_offset, zoom_factor):
         if not self.kill:
-            x_relc_pos = (self.x_pos - screen_offset[0] - 650) * zoom_factor
-            y_relc_pos = (self.y_pos - screen_offset[1] - 300) * zoom_factor
-            pygame.draw.circle(screen, self.colour, 
-                (x_relc_pos + 650, y_relc_pos + 300), self.radius * zoom_factor)
+            pygame.draw.circle(screen, self.colour, self.get_rel_pos((self.x_pos, self.y_pos), 
+                screen_offset, zoom_factor), self.radius * zoom_factor)
+
+        for i in range(len(self.trial)):
+            if i > 1:
+                pygame.draw.line(screen, ([250 * i/len(self.trial)]*3), self.get_rel_pos(self.trial[i], 
+            screen_offset, zoom_factor), self.get_rel_pos(self.trial[i - 1], screen_offset, zoom_factor), 1)
+
+    def get_rel_pos(self, pos, screen_offset, zoom_factor):
+        x_relc_pos = (pos[0] - screen_offset[0] - 650) * zoom_factor + 650
+        y_relc_pos = (pos[1] - screen_offset[1] - 300) * zoom_factor + 300
+
+        return (x_relc_pos, y_relc_pos)
 
     def update(self, const, bodies, speed_factor):
         if not self.kill:
@@ -139,6 +151,14 @@ class Body:
                     if ((self.x_pos - body.x_pos) ** 2 + (self.y_pos - body.y_pos) ** 2) ** 0.5 < self.radius + body.radius:
                         if self.mass < body.mass:
                             self.kill = True
+
+        self.t_counter += 0.01 * speed_factor
+
+        if self.t_counter >= 0.5:
+            self.trial.append((self.x_pos, self.y_pos))
+            self.t_counter = 0
+
+
 
 class Rocket:
     def __init__(self, posi, init_vel):
